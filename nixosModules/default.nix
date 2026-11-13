@@ -17,6 +17,7 @@ in
     ./users.nix
     ./shell
     ./silent.nix
+    ./hardware/tablet.nix
   ];
   users.mutableUsers = false;
   boot = {
