@@ -39,7 +39,6 @@ in
   homelab.rooted-graphene.enable = true;
 
   services = {
-    fstrim.enable = true;
     openssh = {
       enable = true;
       inherit vpnAccess;
