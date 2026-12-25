@@ -1,5 +1,4 @@
 {
-  pkgs,
   lib,
   config,
   ...
@@ -12,7 +11,6 @@ let
     mkIf
     toInt
     splitString
-    getExe'
     ;
   inherit (builtins)
     attrNames
@@ -84,7 +82,6 @@ in
           default = null;
         };
         autoStart = mkEnableOption "automatically starting the wireguard tunnel";
-        hostileNetworks = mkEnableOption "additional measures to try to bring tunnels up on hostile networks";
       };
     };
   };
@@ -98,30 +95,6 @@ in
         endpointDomain = head (splitString ":" server.Endpoint);
       in
       {
-        services.wireguard-autostart =
-          mkIf (cfg.windscribe.wireguard.hostileNetworks && cfg.windscribe.wireguard.autoStart)
-            {
-              unitConfig = {
-                Description = "Automatically bring up wireguard tunnel";
-                Wants = [ "network-online.target" ];
-                After = [
-                  "network-online.target"
-                  "nss-lookup.target"
-                ];
-              };
-              wantedBy = [ "sysinit.target" ];
-              serviceConfig = {
-                Type = "oneshot";
-                RemainAfterExit = "yes";
-                ExecStart = pkgs.writeShellScript "wireguard-autostart" ''
-                  until resolvectl query ${endpointDomain}; do
-                      echo "Failed to resolve endpoint"
-                      sleep 1
-                  done
-                  ${getExe' pkgs.systemd "networkctl"} up wg0
-                '';
-              };
-            };
         network = mkIf wgcfg.enable {
           netdevs."99-wg0" = {
             netdevConfig = {
@@ -151,15 +124,9 @@ in
                 # No DNS on the tunnel, tailscale0 handles all queries (tailnet resolver)
               };
 
-              # Some networks hijack DNS and prevent resolution of the tunnel endpoint address
-              # This can usually be circumvented with DNS over TLS, however systemd will always
-              # use plain DNS when starting the tunnel for the first time
-              # Instead of autostarting through the ActivationPolicy mechanism, we use a service
-              # to start once DoT has become available
-              # See the wireguard-autostart service defined above
-              linkConfig.ActivationPolicy = mkIf (
-                cfg.windscribe.wireguard.hostileNetworks || !cfg.windscribe.wireguard.autoStart
-              ) "down";
+              # The endpoint is resolved through dnscrypt-proxy (see 20-main below), and networkd
+              # keeps retrying the resolution with backoff until it succeeds
+              linkConfig.ActivationPolicy = mkIf (!cfg.windscribe.wireguard.autoStart) "down";
 
               routingPolicyRules = [
                 # Let tailscaled's own (already encrypted) packets use the physical network.
