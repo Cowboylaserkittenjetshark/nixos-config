@@ -5,8 +5,14 @@
 }:
 let
   inherit (lib) mkIf mkForce optional;
-  inherit (config.homelab) backend domain;
+  inherit (config.homelab) backend frontend domain;
   inherit (backend) vpnAccess;
+  # The frontend runs a second instance as a fallback tailnet resolver for when the backend is down
+  tailnetAddresses =
+    if backend.enable then optional vpnAccess.enable vpnAccess.address else [ frontend.address ];
+  tailnetInterface =
+    if backend.enable then vpnAccess.interface else config.services.tailscale.interfaceName;
+  onTailnet = tailnetAddresses != [ ];
   providers = {
     Quad9 = {
       DoH = "https://dns.quad9.net/dns-query";
@@ -25,12 +31,12 @@ let
   };
 in
 {
-  config = mkIf backend.enable {
+  config = mkIf (backend.enable || frontend.enable) {
     services.blocky = {
       enable = true;
       settings = with providers; {
         ports = {
-          dns = [ "127.0.0.1:53" ] ++ optional vpnAccess.enable "${vpnAccess.address}:53";
+          dns = [ "127.0.0.1:53" ] ++ map (address: "${address}:53") tailnetAddresses;
           # REST API for the blocky CLI
           http = "127.0.0.1:4000";
           # Bind the tailscale address before tailscale0 is up
@@ -55,8 +61,8 @@ in
           }
         ];
         # Send the tailnet straight to the backend. Covers all subdomains
-        customDNS.mapping = mkIf vpnAccess.enable {
-          ${domain} = vpnAccess.address;
+        customDNS.mapping = mkIf onTailnet {
+          ${domain} = backend.address;
         };
         blocking = {
           denylists.ads = [ "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts" ];
@@ -68,8 +74,8 @@ in
     };
 
     networking = {
-      nameservers = mkForce [ "127.0.0.1" ];
-      firewall.interfaces.${vpnAccess.interface} = mkIf vpnAccess.enable {
+      nameservers = mkIf backend.enable (mkForce [ "127.0.0.1" ]);
+      firewall.interfaces.${tailnetInterface} = mkIf onTailnet {
         allowedTCPPorts = [ 53 ];
         allowedUDPPorts = [ 53 ];
       };
