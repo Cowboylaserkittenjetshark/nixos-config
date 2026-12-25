@@ -6,6 +6,7 @@
 }:
 let
   vw_data_dir = config.services.vaultwarden.config.DATA_FOLDER;
+  rustical_db = config.services.rustical.settings.data_store.sqlite.db_url;
   db_backup_dir = "/var/backup";
 in
 {
@@ -54,6 +55,16 @@ in
 
         mkdir --parents ${db_backup_dir}/vaultwarden
         ${pkgs.sqlite}/bin/sqlite3 "${vw_data_dir}"/db.sqlite3 "VACUUM INTO '${db_backup_dir}/vaultwarden/db.sqlite3'"
+      ''
+      + lib.optionalString config.services.rustical.enable ''
+        # RustiCal
+        if [[ ! -f "${rustical_db}" ]]; then
+          echo "Could not find SQLite database file '${rustical_db}'" >&2
+          exit 1
+        fi
+
+        mkdir --parents ${db_backup_dir}/rustical
+        ${pkgs.sqlite}/bin/sqlite3 "${rustical_db}" "VACUUM INTO '${db_backup_dir}/rustical/db.sqlite3'"
       '';
 
       backupCleanupCommand = ''

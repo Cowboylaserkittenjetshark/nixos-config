@@ -23,6 +23,7 @@ in
     ./octoprint.nix
     ./rooted-graphene.nix
     ./pocket-id.nix
+    ./rustical.nix
   ];
 
   options.homelab = {

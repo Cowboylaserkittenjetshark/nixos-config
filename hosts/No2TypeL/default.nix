@@ -98,6 +98,7 @@ in
     mediaserver.enable = false;
     octoprint.enable = false;
     pocket-id.enable = false;
+    rustical.enable = false;
     vaultwarden.enable = false;
   };
   # Keep the OTA files across impermanence rollbacks (/var, with Caddy's certificates, is its own subvolume)
