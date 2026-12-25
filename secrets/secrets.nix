@@ -27,7 +27,6 @@ in
   "restic/repo.age".publicKeys = homelab;
   "restic/password.age".publicKeys = homelab;
   "rooted-graphene-environment.age".publicKeys = homelab;
-  "fmd-server-environment.age".publicKeys = homelab;
   "pocket-id-encryption-key.age".publicKeys = homelab;
   "maxmind-license-key.age".publicKeys = homelab;
   "smtp-password.age".publicKeys = homelab;
