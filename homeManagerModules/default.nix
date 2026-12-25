@@ -42,7 +42,6 @@
       homedir = "${config.xdg.dataHome}/gnupg";
     };
 
-    eza.enable = true;
     btop.enable = true;
   };
 
