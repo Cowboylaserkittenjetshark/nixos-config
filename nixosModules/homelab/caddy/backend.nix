@@ -2,11 +2,18 @@
   lib,
   lib',
   config,
+  inputs,
   ...
 }:
 let
-  inherit (config.homelab) frontend backend domain;
+  inherit (config.homelab) backend domain;
   inherit (lib'.caddy) site;
+  # Every other host in the flake that runs the frontend
+  frontends = lib.filter (host: host.homelab.frontend.enable) (
+    map (host: host.config) (
+      lib.attrValues (removeAttrs inputs.self.nixosConfigurations [ config.networking.hostName ])
+    )
+  );
 in
 {
   config = lib.mkIf backend.enable {
@@ -14,7 +21,7 @@ in
       globalConfig = ''
         servers {
           # Trust frontend caddy
-          trusted_proxies static ${frontend.address}
+          trusted_proxies static ${lib.concatMapStringsSep " " (host: host.homelab.frontend.address) frontends}
         }
       '';
       extraConfig = ''

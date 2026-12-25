@@ -44,5 +44,8 @@
       allowedTCPPorts = [ 22 ];
     };
   };
-  homelab.frontend.enable = true;
+  homelab.frontend = {
+    enable = true;
+    address = "100.71.159.53";
+  };
 }

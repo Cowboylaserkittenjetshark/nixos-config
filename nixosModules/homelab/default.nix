@@ -1,7 +1,17 @@
-{ lib, config, ... }:
+{
+  lib,
+  config,
+  inputs,
+  ...
+}:
 let
   inherit (lib) mkOption mkEnableOption types;
   cfg = config.homelab;
+  # The one host in the flake that runs the backend
+  backendHost =
+    lib.findSingle (host: host.homelab.backend.enable) (throw "No host has homelab.backend.enable set")
+      (throw "More than one host has homelab.backend.enable set")
+      (map (host: host.config) (lib.attrValues inputs.self.nixosConfigurations));
 in
 {
   imports = [
@@ -19,14 +29,10 @@ in
   options.homelab = {
     backend = {
       enable = mkEnableOption "the backend services";
-      hostname = mkOption {
-        type = types.str;
-        default = "tower";
-        description = "Hostname of the backend server (used for tailscale)";
-      };
       address = mkOption {
         type = types.str;
-        default = "100.109.116.3";
+        default = backendHost.homelab.backend.vpnAccess.address;
+        defaultText = lib.literalMD "the `vpnAccess.address` of the host in this flake with `homelab.backend.enable` set";
         description = "IP address of the backend server (used for tailscale)";
       };
       vpnAccess = {
@@ -49,14 +55,8 @@ in
     };
     frontend = {
       enable = mkEnableOption "the frontend services";
-      hostname = mkOption {
-        type = types.str;
-        default = "No1TypeC";
-        description = "Hostname of the frontend server (used for tailscale)";
-      };
       address = mkOption {
         type = types.str;
-        default = "100.71.159.53";
         description = "IP address of the frontend server (used for tailscale)";
       };
     };
