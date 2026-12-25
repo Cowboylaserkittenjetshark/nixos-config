@@ -40,7 +40,6 @@
       homedir = "${config.xdg.dataHome}/gnupg";
     };
 
-    ncspot.enable = true;
     eza.enable = true;
     btop.enable = true;
   };
@@ -50,7 +49,6 @@
     ripgrep
     pwvucontrol
     p7zip
-    obsidian
     julia
   ];
 
