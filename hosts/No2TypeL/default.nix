@@ -82,7 +82,7 @@ in
 
   desktopEnvironment.enable = true;
 
-  gaming.enable = true;
+  desktopEnvironment.gaming.enable = true;
 
   system.stateVersion = "23.11";
 }

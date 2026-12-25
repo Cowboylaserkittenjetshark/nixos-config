@@ -9,7 +9,7 @@ let
   inherit (lib) mkEnableOption mkIf getExe;
   ngMods = inputs.nix-gaming.nixosModules;
   ngPkgs = inputs.nix-gaming.packages.${pkgs.stdenv.hostPlatform.system};
-  cfg = config.gaming;
+  cfg = config.desktopEnvironment.gaming;
 
   gamescopeArgs = [
     "--rt"
@@ -21,11 +21,11 @@ in
     ngMods.platformOptimizations
   ];
 
-  options.gaming = {
+  options.desktopEnvironment.gaming = {
     enable = mkEnableOption "programs and optimizations for gaming.";
   };
 
-  config = mkIf cfg.enable {
+  config = mkIf (config.desktopEnvironment.enable && cfg.enable) {
     programs = {
       steam = {
         enable = true;

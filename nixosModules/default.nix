@@ -5,7 +5,6 @@ in
   imports = [
     ./authentication
     ./desktopEnvironment
-    ./gaming
     ./homelab
     ./impermanence
     ./network

@@ -8,6 +8,7 @@
   imports = [
     ./niri.nix
     ./noctalia-greeter.nix
+    ./gaming.nix
   ];
 
   options.desktopEnvironment.enable = lib.mkEnableOption "a desktop environment and supporting apps";

@@ -50,7 +50,7 @@ in
     flake = "/home/cblkjs/nixos-config";
   };
 
-  gaming.enable = true;
+  desktopEnvironment.gaming.enable = true;
 
   fileSystems = {
     "/" = {
