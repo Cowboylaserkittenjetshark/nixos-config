@@ -1,7 +1,7 @@
 _: {
   imports = [
     ./chromium.nix
-    ./ssh-forward-agent.nix
+    ./sshfwd.nix
     ./foot.nix
     ./helix.nix
     ./jujutsu.nix
