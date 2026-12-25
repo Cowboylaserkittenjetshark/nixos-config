@@ -18,7 +18,7 @@
 let
   src = fetchgit {
     url = "https://github.com/schnatterer/rooted-graphene.git";
-    hash = "sha256-EXj4E3NClQbbkna4SQwN/oTmp2nTWMQbzhCPcVCH8vM=";
+    hash = "sha256-uWnGv/yTr6JAk2FDAq7j61Xpv4T6tsj/6KjY7wQM/tE=";
   };
 
   patches = [
