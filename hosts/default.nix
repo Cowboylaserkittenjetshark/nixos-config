@@ -32,7 +32,6 @@ in
   flake.nixosConfigurations = mkNixosConfigurations [
     "tower"
     "No2TypeL"
-    "No3TypeL"
     "No1TypeC"
   ];
 }
