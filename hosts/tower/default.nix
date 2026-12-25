@@ -33,10 +33,10 @@ in
   time.timeZone = "America/New_York";
 
   homelab.backend = {
-    enable = true;
+    # Temporarily running on No2TypeL while tower is down
+    enable = false;
     inherit vpnAccess;
   };
-  homelab.rooted-graphene.enable = true;
 
   services = {
     openssh = {

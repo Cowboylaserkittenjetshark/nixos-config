@@ -21,12 +21,13 @@ in
     cblkjs
     tower
     No1TypeC
+    No2TypeL
   ];
   "vaultwarden-env.age".publicKeys = homelab;
   "restic/env.age".publicKeys = homelab;
   "restic/repo.age".publicKeys = homelab;
   "restic/password.age".publicKeys = homelab;
-  "rooted-graphene-environment.age".publicKeys = homelab;
+  "rooted-graphene-environment.age".publicKeys = homelab ++ [ No2TypeL ];
   "pocket-id-encryption-key.age".publicKeys = homelab;
   "maxmind-license-key.age".publicKeys = homelab;
   "smtp-password.age".publicKeys = homelab;

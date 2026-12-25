@@ -82,6 +82,27 @@ in
 
   desktopEnvironment.enable = true;
 
+  # Temporarily the homelab backend while tower is down, only serving the OTA builds
+  homelab = {
+    backend = {
+      enable = true;
+      vpnAccess = {
+        enable = true;
+        interface = "tailscale0";
+        address = "100.90.60.6";
+      };
+    };
+    rooted-graphene.enable = true;
+    backups.enable = false;
+    blocky.enable = false;
+    mediaserver.enable = false;
+    octoprint.enable = false;
+    pocket-id.enable = false;
+    vaultwarden.enable = false;
+  };
+  # Keep the OTA files across impermanence rollbacks (/var, with Caddy's certificates, is its own subvolume)
+  environment.persistence."/persist".directories = [ "/srv/caddy" ];
+
   desktopEnvironment.gaming.enable = true;
 
   system.stateVersion = "23.11";
