@@ -30,10 +30,8 @@ let
 in
 {
   flake.nixosConfigurations = mkNixosConfigurations [
-    "lap"
     "tower"
     "No2TypeL"
-    "No2TypeT"
     "No3TypeL"
     "No1TypeC"
   ];
