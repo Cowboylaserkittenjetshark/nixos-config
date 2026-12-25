@@ -28,7 +28,6 @@ in
   "restic/env.age".publicKeys = homelab;
   "restic/repo.age".publicKeys = homelab;
   "restic/password.age".publicKeys = homelab;
-  "adguard-home-webui-password.age".publicKeys = homelab;
   "rooted-graphene-environment.age".publicKeys = homelab;
   "fmd-server-environment.age".publicKeys = homelab;
   "pocket-id-encryption-key.age".publicKeys = homelab;

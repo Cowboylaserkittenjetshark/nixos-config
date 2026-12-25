@@ -26,8 +26,8 @@ in
       globalConfig = ''
         # Contains `acme_dns cloudflare <token>`
         import ${config.age.secrets.caddy-cloudflare-dns.path}
-        # Use public resolvers for DNS challenges. AdGuard's rewrites for the domain hide
-        # its SOA record, so zone detection fails when going through the tailnet resolver
+        # Use public resolvers for DNS challenges. The tailnet resolver maps the whole domain, which hides
+        # its SOA record and breaks zone detection
         cert_issuer acme {
           resolvers 1.1.1.1 9.9.9.9
         }

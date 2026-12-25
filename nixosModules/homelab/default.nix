@@ -9,7 +9,7 @@ in
     ./vaultwarden.nix
     ./backups.nix
     ./mediaserver
-    ./adguardhome.nix
+    ./blocky.nix
     ./octoprint.nix
     ./rooted-graphene.nix
     ./fmd-server.nix
