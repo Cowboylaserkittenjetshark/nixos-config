@@ -36,6 +36,7 @@ in
     enable = true;
     inherit vpnAccess;
   };
+  homelab.rooted-graphene.enable = true;
 
   services = {
     fstrim.enable = true;

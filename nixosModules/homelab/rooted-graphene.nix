@@ -6,8 +6,7 @@
   ...
 }:
 let
-  inherit (config.homelab) domain backend;
-  inherit (backend) enable;
+  inherit (config.homelab) domain;
   inherit (lib)
     mkOption
     mkEnableOption
@@ -58,7 +57,7 @@ in
     };
   };
 
-  config = mkIf enable {
+  config = mkIf cfg.enable {
     services.caddy.virtualHosts = lib'.caddy.site "${cfg.subDomain}.${domain}" ''
       root ${cfg.assetsDirectory}
       file_server
@@ -74,6 +73,8 @@ in
       };
 
       services."rooted-ota" = {
+        # Don't start a multi-gigabyte build on every nixos-rebuild switch
+        restartIfChanged = false;
         script = ''
           rm -rf ${cfg.assetsDirectory}
           rm -rf /tmp/rooted-graphene
@@ -87,7 +88,6 @@ in
         serviceConfig = {
           Type = "oneshot";
           WorkingDirectory = "/tmp";
-          RemainAfterExit = true; # Prevents the service from automatically starting on rebuild. See https://discourse.nixos.org/t/how-to-prevent-custom-systemd-service-from-restarting-on-nixos-rebuild-switch/43431
           Environment = [
             "DEVICE_ID=${cfg.deviceId}"
             "MAGISK_PREINIT_DEVICE=${cfg.magiskPreinitDevice}"
