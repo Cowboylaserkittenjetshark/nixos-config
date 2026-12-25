@@ -68,6 +68,8 @@ in
         wantedBy = [ "timers.target" ];
         timerConfig = {
           OnCalendar = "05:00:00 America/New_York";
+          # Catch up on a missed run (e.g. the host was off or asleep at 05:00)
+          Persistent = true;
           Unit = "rooted-ota.service";
         };
       };
