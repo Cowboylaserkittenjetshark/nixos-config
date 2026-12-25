@@ -33,12 +33,6 @@ in
   "smtp-password.age".publicKeys = homelab;
 
   # VPN configs
-  "Windscribe-Atlanta-Mountain-conf.age".publicKeys = [ cblkjs ] ++ systems;
-  "Windscribe-Atlanta-Mountain-auth.age".publicKeys = [ cblkjs ] ++ systems;
-  "Windscribe-WashingtonDC-Precedent-conf.age".publicKeys = [ cblkjs ] ++ systems;
-  "Windscribe-WashingtonDC-Precedent-auth.age".publicKeys = [ cblkjs ] ++ systems;
-  "Windscribe-Dallas-Ranch-conf.age".publicKeys = [ cblkjs ] ++ systems;
-  "Windscribe-Dallas-Ranch-auth.age".publicKeys = [ cblkjs ] ++ systems;
   "vpns/windscribe/wireguard/keypair_1/pk.age".publicKeys = [ cblkjs ] ++ systems;
   "vpns/windscribe/wireguard/keypair_1/peer_psk.age".publicKeys = [ cblkjs ] ++ systems;
   "vpns/windscribe/wireguard/keypair_2/pk.age".publicKeys = [ cblkjs ] ++ systems;

@@ -28,7 +28,6 @@ in
       keyPair = 1;
       autoStart = true;
     };
-    openvpn.enable = true;
   };
 
   # Set your time zone.

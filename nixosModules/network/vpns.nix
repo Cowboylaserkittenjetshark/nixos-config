@@ -18,8 +18,6 @@ let
     attrNames
     getAttr
     toString
-    concatStringsSep
-    listToAttrs
     head
     ;
 
@@ -44,7 +42,6 @@ let
           PublicKey = "D2Tx/zEgTy2uoH2HLp5EBIFyLkHGEhkhLMYYedpcUFw=";
           inherit AllowedIPs;
         };
-        "WashingtonDC Precedent" = { };
       };
   };
 
@@ -65,31 +62,10 @@ let
       };
     };
 
-  mkOVPNSecret = path: {
-    file = path;
-    mode = "400";
-  };
-
   mkWGSecret = path: {
     file = path;
     mode = "400";
     owner = "systemd-network";
-  };
-
-  hyphenateServerName = serverName: concatStringsSep "-" (splitString " " serverName);
-
-  genOvpnServer = serverName: {
-    config =
-      let
-        hyphenatedServerName = hyphenateServerName serverName;
-      in
-      ''
-        config ${(getAttr "Windscribe-${hyphenatedServerName}-conf" config.age.secrets).path}
-
-        auth-user-pass ${(getAttr "Windscribe-${hyphenatedServerName}-auth" config.age.secrets).path}
-        route 10.64.0.0 255.192.0.0 net_gateway
-      '';
-    autoStart = cfg.windscribe.openvpn.autoStart == serverName;
   };
 in
 {
@@ -110,39 +86,10 @@ in
         autoStart = mkEnableOption "automatically starting the wireguard tunnel";
         hostileNetworks = mkEnableOption "additional measures to try to bring tunnels up on hostile networks";
       };
-      openvpn = {
-        enable = mkEnableOption "windscribe openvpn tunnels.";
-        autoStart = mkOption {
-          description = ''
-            The name of the tunnel to autostart.
-            If no tunnel is specified, no tunnel will autostart but they will all remain available to start manually.
-          '';
-          type = types.str;
-          default = "";
-        };
-      };
     };
   };
 
-  config = mkIf (cfg.windscribe.wireguard.enable || cfg.windscribe.openvpn.enable) {
-    services = {
-      openvpn.servers = mkIf cfg.windscribe.openvpn.enable (
-        listToAttrs (
-          map (serverName: {
-            name = "Windscribe-${hyphenateServerName serverName}";
-            value = genOvpnServer serverName;
-          }) (attrNames servers.windscribe)
-        )
-      );
-      # dnscrypt-proxy2 = {
-      #   enable = true;
-      #   settings = {
-      #     listen_addresses = ["127.0.0.55:53"];
-      #     log_level = 0;
-      #   };
-      # };
-    };
-
+  config = mkIf cfg.windscribe.wireguard.enable {
     systemd =
       let
         keyPair = getAttr (toString wgcfg.keyPair) keyPairs;
@@ -254,13 +201,6 @@ in
       };
 
     age.secrets = {
-      Windscribe-Atlanta-Mountain-conf = mkOVPNSecret ../../secrets/Windscribe-Atlanta-Mountain-conf.age;
-      Windscribe-Atlanta-Mountain-auth = mkOVPNSecret ../../secrets/Windscribe-Atlanta-Mountain-auth.age;
-      Windscribe-WashingtonDC-Precedent-conf = mkOVPNSecret ../../secrets/Windscribe-WashingtonDC-Precedent-conf.age;
-      Windscribe-WashingtonDC-Precedent-auth = mkOVPNSecret ../../secrets/Windscribe-WashingtonDC-Precedent-auth.age;
-      Windscribe-Dallas-Ranch-conf = mkOVPNSecret ../../secrets/Windscribe-Dallas-Ranch-conf.age;
-      Windscribe-Dallas-Ranch-auth = mkOVPNSecret ../../secrets/Windscribe-Dallas-Ranch-auth.age;
-
       windscribe-wg-kp1-pk = mkWGSecret ../../secrets/vpns/windscribe/wireguard/keypair_1/pk.age;
       windscribe-wg-kp1-peer_psk = mkWGSecret ../../secrets/vpns/windscribe/wireguard/keypair_1/peer_psk.age;
       windscribe-wg-kp2-pk = mkWGSecret ../../secrets/vpns/windscribe/wireguard/keypair_2/pk.age;

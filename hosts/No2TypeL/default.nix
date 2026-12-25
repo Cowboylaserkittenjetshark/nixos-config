@@ -77,7 +77,6 @@ in
       keyPair = 2;
       autoStart = true;
     };
-    openvpn.enable = true;
   };
 
   time.timeZone = "America/New_York";
