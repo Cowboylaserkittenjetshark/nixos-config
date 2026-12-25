@@ -48,8 +48,6 @@ in
       files = [
         "/etc/machine-id"
         "/etc/adjtime"
-        "/etc/ssh/id_ed25519_builder"
-        "/etc/ssh/id_ed25519_builder.pub"
         "/etc/ssh/ssh_host_ed25519_key"
         "/etc/ssh/ssh_host_ed25519_key.pub"
       ];
