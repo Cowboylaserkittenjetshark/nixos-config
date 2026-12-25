@@ -34,7 +34,7 @@ in
         ExecStart = pkgs.writeShellScript "start-bazarr" ''
           ${pkgs.bazarr}/bin/bazarr \
             --config '/var/lib/bazarr' \
-            --port ${toString cfg.listenPort} \
+            --port ${toString cfg.settings.general.port} \
             --no-update True
         '';
         KillSignal = "SIGINT";
