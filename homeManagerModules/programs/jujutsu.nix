@@ -12,7 +12,8 @@
         backend = "ssh";
         key = "~/.ssh/${config.programs.ski.settings.roles.sign.target}.pub";
       };
-      git.sign-on-push = true;
+      # Sign my unsigned commits when pushing
+      revsets.git-sign-on-push = "~signed() & mine()";
     };
   };
 }
