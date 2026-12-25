@@ -5,7 +5,7 @@ in
 {
   config = lib.mkIf frontend.enable {
     services.caddy.virtualHosts."${domain}, *.${domain}".extraConfig =
-      "reverse_proxy ${backend.hostname}";
+      "reverse_proxy ${backend.address}";
 
     # HTTP/3
     networking.firewall.allowedUDPPorts = [ 443 ];
