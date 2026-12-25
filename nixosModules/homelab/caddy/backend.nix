@@ -31,8 +31,7 @@ in
           root * /srv/caddy/
           encode zstd gzip
           file_server
-        ''
-        // site "ThirstingPursuantEndorphinSquiggly.${domain}" "reverse_proxy 127.0.0.1:8096";
+        '';
     };
   };
 }
