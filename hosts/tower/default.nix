@@ -43,10 +43,6 @@ in
       enable = true;
       inherit vpnAccess;
     };
-    sunshine = {
-      enable = true;
-      inherit vpnAccess;
-    };
   };
 
   programs.nh = lib.mkForce {
