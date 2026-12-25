@@ -21,7 +21,9 @@ in
       globalConfig = ''
         servers {
           # Trust frontend caddy
-          trusted_proxies static ${lib.concatMapStringsSep " " (host: host.homelab.frontend.address) frontends}
+          trusted_proxies static ${
+            lib.concatMapStringsSep " " (host: host.homelab.frontend.address) frontends
+          }
         }
       '';
       extraConfig = ''

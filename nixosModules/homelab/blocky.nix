@@ -4,7 +4,12 @@
   ...
 }:
 let
-  inherit (lib) mkIf mkForce optional;
+  inherit (lib)
+    mkIf
+    mkForce
+    mkEnableOption
+    optional
+    ;
   inherit (config.homelab) backend frontend domain;
   inherit (backend) vpnAccess;
   # The frontend runs a second instance as a fallback tailnet resolver for when the backend is down
@@ -31,7 +36,13 @@ let
   };
 in
 {
-  config = mkIf (backend.enable || frontend.enable) {
+  options.homelab.blocky.enable =
+    mkEnableOption "blocky as the tailnet resolver on the backend and frontend"
+    // {
+      default = true;
+    };
+
+  config = mkIf ((backend.enable || frontend.enable) && config.homelab.blocky.enable) {
     services.blocky = {
       enable = true;
       settings = with providers; {

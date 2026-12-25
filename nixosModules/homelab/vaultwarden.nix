@@ -6,11 +6,14 @@
 }:
 let
   inherit (config.homelab) domain backend;
-  inherit (backend) enable;
   cfg = config.services.vaultwarden;
 in
 {
-  config = lib.mkIf enable {
+  options.homelab.vaultwarden.enable = lib.mkEnableOption "Vaultwarden on the backend" // {
+    default = true;
+  };
+
+  config = lib.mkIf (backend.enable && config.homelab.vaultwarden.enable) {
     services.vaultwarden = {
       enable = true;
       environmentFile = config.age.secrets.vaultwarden-env.path;

@@ -7,13 +7,16 @@
 }:
 let
   inherit (config.homelab) domain backend;
-  inherit (backend) enable;
   subdomain = "oidc";
   port = "1411";
   email = "no-reply@cblkjs.com";
 in
 {
-  config = lib.mkIf enable {
+  options.homelab.pocket-id.enable = lib.mkEnableOption "Pocket ID on the backend" // {
+    default = true;
+  };
+
+  config = lib.mkIf (backend.enable && config.homelab.pocket-id.enable) {
     services.caddy.virtualHosts = lib'.caddy.site "${subdomain}.${domain}" ''
       reverse_proxy 127.0.0.1:${port}
     '';

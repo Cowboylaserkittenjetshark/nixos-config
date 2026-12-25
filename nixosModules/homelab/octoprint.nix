@@ -5,14 +5,18 @@
   ...
 }:
 let
-  inherit (lib) mkIf;
+  inherit (lib) mkIf mkEnableOption;
   inherit (config.homelab) domain backend;
-  inherit (backend) enable vpnAccess;
+  inherit (backend) vpnAccess;
   opCfg = config.services.octoprint;
   opDomain = "octoprint.${domain}";
 in
 {
-  config = mkIf enable {
+  options.homelab.octoprint.enable = mkEnableOption "OctoPrint on the backend" // {
+    default = true;
+  };
+
+  config = mkIf (backend.enable && config.homelab.octoprint.enable) {
     services = {
       octoprint = {
         enable = true;

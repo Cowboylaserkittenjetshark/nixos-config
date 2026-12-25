@@ -9,7 +9,11 @@ let
   db_backup_dir = "/var/backup";
 in
 {
-  config = lib.mkIf config.homelab.backend.enable {
+  options.homelab.backups.enable = lib.mkEnableOption "restic backups of the backend services" // {
+    default = true;
+  };
+
+  config = lib.mkIf (config.homelab.backend.enable && config.homelab.backups.enable) {
     services.restic.backups.homelab = {
       initialize = true;
 
