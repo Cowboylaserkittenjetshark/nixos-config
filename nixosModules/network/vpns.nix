@@ -28,7 +28,6 @@ let
   servers = {
     windscribe =
       let
-        DNS = "10.255.255.4";
         AllowedIPs = [
           "0.0.0.0/0"
           "::/0"
@@ -38,12 +37,12 @@ let
         "Dallas Ranch".wireguard = {
           Endpoint = "dfw-86-wg.whiskergalaxy.com:443";
           PublicKey = "pASG4FD9LwOfJukT/wYbUF10gD6v8DVuv5hrNbiOnHQ=";
-          inherit AllowedIPs DNS;
+          inherit AllowedIPs;
         };
         "Atlanta Mountain".wireguard = {
           Endpoint = "atl-109-wg.whiskergalaxy.com:443";
           PublicKey = "D2Tx/zEgTy2uoH2HLp5EBIFyLkHGEhkhLMYYedpcUFw=";
-          inherit AllowedIPs DNS;
+          inherit AllowedIPs;
         };
         "WashingtonDC Precedent" = { };
       };
@@ -201,12 +200,8 @@ in
               matchConfig.Name = "wg0";
               networkConfig = {
                 Address = "${keyPair.Address}/32";
-                inherit (server) DNS;
-                DNSDefaultRoute = true;
-                Domains = "~.";
                 IPv6AcceptRA = false;
-                # The internal DNS resolvers of some VPNs (Windscribe) do not support DoTLS
-                DNSOverTLS = false;
+                # No DNS on the tunnel, tailscale0 handles all queries (tailnet resolver)
               };
 
               # Some networks hijack DNS and prevent resolution of the tunnel endpoint address
@@ -220,17 +215,19 @@ in
               ) "down";
 
               routingPolicyRules = [
+                # Let tailscaled's own (already encrypted) packets use the physical network.
+                # Tailscale marks them with 0x80000/0xff0000 and normally exempts them at
+                # priority 5210, which is after the rule below
+                {
+                  FirewallMark = "524288/16711680";
+                  Table = "main";
+                  Priority = 8;
+                }
                 {
                   FirewallMark = 8888;
                   InvertRule = true;
                   Table = 1000;
                   Priority = 10;
-                }
-                ##### TODO ##### This shouldn't be neccesary? It should actually be the IP of the endpoint, not the interface address
-                # Exclude the endpoint address
-                {
-                  To = keyPair.Address;
-                  Priority = 5;
                 }
                 ##### TODO ##### Make this optional
                 # Exclude tailscale addresses
