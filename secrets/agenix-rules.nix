@@ -31,6 +31,7 @@ in
   "pocket-id-encryption-key.age".publicKeys = homelab;
   "maxmind-license-key.age".publicKeys = homelab;
   "smtp-password.age".publicKeys = homelab;
+  "rustical-oidc-env.age".publicKeys = homelab;
 
   # VPN configs
   "vpns/windscribe/wireguard/keypair_1/pk.age".publicKeys = [ cblkjs ] ++ systems;
