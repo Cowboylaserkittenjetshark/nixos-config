@@ -8,7 +8,6 @@
   imports = [
     ./chromium.nix
     ./cider.nix
-    ./code_composer_studio.nix
   ];
   config.programs = lib.mkIf config.desktopEnvironment.enable {
     gnupg.agent.enable = true;
