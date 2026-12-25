@@ -1,5 +1,7 @@
 {
   config,
+  osConfig,
+  lib,
   pkgs,
   ...
 }:
@@ -44,13 +46,18 @@
     btop.enable = true;
   };
 
-  home.packages = with pkgs; [
-    sioyek
-    ripgrep
-    pwvucontrol
-    p7zip
-    julia
-  ];
+  home.packages =
+    with pkgs;
+    [
+      ripgrep
+      p7zip
+    ]
+    ++ lib.optionals osConfig.desktopEnvironment.enable [
+      sioyek
+      pwvucontrol
+      julia
+    ];
 
-  fonts.fontconfig.enable = true;
+  # Fonts are only rendered locally on a desktop
+  fonts.fontconfig.enable = osConfig.desktopEnvironment.enable;
 }

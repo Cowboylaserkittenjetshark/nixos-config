@@ -1,11 +1,15 @@
-{ pkgs, ... }:
+{
+  pkgs,
+  lib,
+  osConfig,
+  ...
+}:
 {
   programs.starship = {
     enable = true;
     enableTransience = true;
     settings = {
       format = "$username$hostname$directory$jj_bookmark$jj_change$jj_metrics$jj_status$cmd_duration$fill$nix_shell$line_break$python$character";
-      
 
       directory.style = "bold lavender";
 
@@ -59,5 +63,6 @@
     };
   };
 
-  home.packages = [ pkgs.meslo-lgs-nf ];
+  # Nerd font for the prompt symbols, only needed where fonts are rendered
+  home.packages = lib.optional osConfig.desktopEnvironment.enable pkgs.meslo-lgs-nf;
 }

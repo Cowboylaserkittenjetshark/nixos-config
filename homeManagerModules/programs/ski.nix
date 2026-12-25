@@ -1,13 +1,21 @@
-{ inputs, pkgs, ... }:
+{
+  inputs,
+  pkgs,
+  lib,
+  osConfig,
+  ...
+}:
 {
   imports = [
     inputs.ski.homeModules.default
   ];
 
-  home.packages = [ inputs.ski.packages.${pkgs.stdenv.hostPlatform.system}.default ];
+  home.packages =
+    lib.optional osConfig.desktopEnvironment.enable
+      inputs.ski.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
   programs.ski = {
-    enable = true;
+    enable = osConfig.desktopEnvironment.enable;
     settings = {
       pairs = {
         yk = {

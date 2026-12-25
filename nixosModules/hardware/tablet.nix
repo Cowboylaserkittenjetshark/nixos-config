@@ -1,3 +1,4 @@
-_: {
-  hardware.opentabletdriver.enable = true;
+{ config, ... }:
+{
+  hardware.opentabletdriver.enable = config.desktopEnvironment.enable;
 }
