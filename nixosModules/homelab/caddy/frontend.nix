@@ -22,6 +22,16 @@ in
       # rewrites Host to the upstream address for HTTPS upstreams, so pass the original through.
       # X-Forwarded-For is replaced with the visitor's IP, so the backend only has to trust the frontend
       virtualHosts."${domain}, *.${domain}".extraConfig = ''
+        # Origin lock: only accept connections presenting the client certificate uploaded to this zone's
+        # Authenticated Origin Pulls. The CA signs nothing else, so other Cloudflare zones (and anyone
+        # connecting to the public IP directly) fail the TLS handshake
+        tls {
+          client_auth {
+            mode require_and_verify
+            trust_pool file ${./cloudflare-origin-pull-ca.pem}
+          }
+        }
+
         reverse_proxy https://${backend.address} {
           header_up Host {host}
           header_up X-Forwarded-For {client_ip}
