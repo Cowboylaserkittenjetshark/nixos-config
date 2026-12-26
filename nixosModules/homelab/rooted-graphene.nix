@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  lib',
   pkgs,
   ...
 }:
@@ -58,7 +57,7 @@ in
   };
 
   config = mkIf cfg.enable {
-    services.caddy.virtualHosts = lib'.caddy.site "${cfg.subDomain}.${domain}" ''
+    homelab.sites.${cfg.subDomain}.extraConfig = ''
       root ${cfg.assetsDirectory}
       file_server
     '';

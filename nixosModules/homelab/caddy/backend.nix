@@ -1,13 +1,12 @@
 {
   lib,
-  lib',
   config,
   inputs,
   ...
 }:
 let
   inherit (config.homelab) backend domain;
-  inherit (lib'.caddy) site;
+  site = domain: handler: { "http://${domain}, https://${domain}".extraConfig = handler; };
   # Every other host in the flake that runs the frontend
   frontends = lib.filter (host: host.homelab.frontend.enable) (
     map (host: host.config) (

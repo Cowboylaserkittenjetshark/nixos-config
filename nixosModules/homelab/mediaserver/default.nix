@@ -1,6 +1,5 @@
 {
   lib,
-  lib',
   config,
   ...
 }:
@@ -11,32 +10,31 @@ let
     types
     mkIf
     listToAttrs
-    toInt
     ;
   apps = [
     {
       name = "prowlarr";
-      port = "9696";
+      port = 9696;
     }
     {
       name = "sonarr";
-      port = "8989";
+      port = 8989;
     }
     {
       name = "bazarr";
-      port = "6767";
+      port = 6767;
     }
     {
       name = "qbittorrent";
-      port = "8080";
+      port = 8080;
     }
     {
       name = "jellyfin";
-      port = "8096";
+      port = 8096;
     }
     {
       name = "seerr";
-      port = "5055";
+      port = 5055;
     }
   ];
 in
@@ -126,19 +124,19 @@ in
         ${cfg.dataDir}/torrents
     '';
 
-    services.caddy.virtualHosts = listToAttrs (
+    homelab.sites = listToAttrs (
       map (app: {
-        name = lib'.caddy.both "${app.name}.${config.homelab.domain}";
-        value.extraConfig = ''
-          import localOnly
-          reverse_proxy 127.0.0.1:${app.port}
-        '';
+        inherit (app) name;
+        value = {
+          inherit (app) port;
+          localOnly = true;
+        };
       }) apps
     );
 
     networking.hosts."127.0.0.1" = map (app: "${app.name}.${config.homelab.domain}") apps;
     networking.firewall.interfaces = mkIf config.homelab.backend.vpnAccess.enable {
-      ${config.homelab.backend.vpnAccess.interface}.allowedTCPPorts = map (app: toInt app.port) apps;
+      ${config.homelab.backend.vpnAccess.interface}.allowedTCPPorts = map (app: app.port) apps;
     };
   };
 }

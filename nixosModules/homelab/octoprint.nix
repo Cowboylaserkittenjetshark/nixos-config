@@ -1,6 +1,5 @@
 {
   lib,
-  lib',
   config,
   ...
 }:
@@ -17,6 +16,11 @@ in
   };
 
   config = mkIf (backend.enable && config.homelab.octoprint.enable) {
+    homelab.sites.octoprint = {
+      inherit (opCfg) port;
+      localOnly = true;
+    };
+
     services = {
       octoprint = {
         enable = true;
@@ -29,11 +33,6 @@ in
             titlestatus
           ];
       };
-
-      caddy.virtualHosts = lib'.caddy.site "${opDomain}" ''
-        import localOnly
-        reverse_proxy ${opCfg.host}:${toString opCfg.port}
-      '';
     };
 
     networking = {

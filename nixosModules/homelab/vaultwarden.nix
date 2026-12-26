@@ -1,11 +1,10 @@
 {
   lib,
-  lib',
   config,
   ...
 }:
 let
-  inherit (config.homelab) domain backend;
+  inherit (config.homelab) backend;
   cfg = config.services.vaultwarden;
 in
 {
@@ -25,7 +24,7 @@ in
       };
     };
 
-    services.caddy.virtualHosts = lib'.caddy.site "vw.${domain}" ''
+    homelab.sites.vw.extraConfig = ''
       # Adapted from https://github.com/dani-garcia/vaultwarden/wiki/Proxy-examples
 
       header / {

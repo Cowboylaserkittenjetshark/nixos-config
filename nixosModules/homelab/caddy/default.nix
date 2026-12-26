@@ -18,6 +18,7 @@ in
   imports = [
     ./frontend.nix
     ./backend.nix
+    ./sites.nix
   ];
   config = mkIf (backend.enable || frontend.enable) {
     services.caddy = {
