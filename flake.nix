@@ -81,6 +81,11 @@
       url = "github:serokell/deploy-rs";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    terranix = {
+      url = "github:terranix/terranix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -89,6 +94,7 @@
       imports = [
         ./hosts
         ./deploy.nix
+        ./tailscale/flake-module.nix
       ];
       systems = [
         "x86_64-linux"

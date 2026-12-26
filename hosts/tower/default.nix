@@ -43,6 +43,9 @@ in
       enable = true;
       inherit vpnAccess;
     };
+
+    # SSH is only reachable over tailscale
+    tailscale.autoLogin.enable = true;
   };
 
   programs.nh = lib.mkForce {

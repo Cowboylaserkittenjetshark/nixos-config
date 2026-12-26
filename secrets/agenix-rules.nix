@@ -33,6 +33,17 @@ in
   "smtp-password.age".publicKeys = homelab;
   "rustical-oidc-env.age".publicKeys = homelab;
 
+  # Tailscale OAuth client for `nix run .#tailscale` (TAILSCALE_OAUTH_CLIENT_ID and _SECRET lines),
+  # read on this machine only
+  "tailscale-tofu-env.age".publicKeys = [ cblkjs ];
+
+  # Tailscale OAuth client secret, for hosts with services.tailscale.autoLogin
+  "tailscale-auth-key.age".publicKeys = [
+    cblkjs
+    tower
+    No1TypeC
+  ];
+
   # VPN configs
   "vpns/windscribe/wireguard/keypair_1/pk.age".publicKeys = [ cblkjs ] ++ systems;
   "vpns/windscribe/wireguard/keypair_1/peer_psk.age".publicKeys = [ cblkjs ] ++ systems;

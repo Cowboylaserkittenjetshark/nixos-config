@@ -49,6 +49,9 @@
     address = "100.71.159.53";
   };
 
+  # The public site depends on 1C being on the tailnet
+  services.tailscale.autoLogin.enable = true;
+
   # Installed on 2026-06-24 from nixos-unstable (26.11), and never set, so it floated with nixpkgs
   system.stateVersion = "26.11";
 }
