@@ -4,8 +4,16 @@ let
 in
 {
   config = lib.mkIf frontend.enable {
-    services.caddy.virtualHosts."${domain}, *.${domain}".extraConfig =
-      "reverse_proxy ${backend.address}";
+    # Talk HTTPS to the backend, which serves the same certificates to tailnet clients. Caddy
+    # rewrites Host to the upstream address for HTTPS upstreams, so pass the original through
+    services.caddy.virtualHosts."${domain}, *.${domain}".extraConfig = ''
+      reverse_proxy https://${backend.address} {
+        header_up Host {host}
+        transport http {
+          tls_server_name {host}
+        }
+      }
+    '';
 
     # HTTP/3
     networking.firewall.allowedUDPPorts = [ 443 ];

@@ -38,7 +38,7 @@ in
   };
 
   config.services.caddy.virtualHosts = mapAttrs' (subdomain: site: {
-    name = "http://${subdomain}.${domain}, https://${subdomain}.${domain}";
+    name = "${subdomain}.${domain}";
     value.extraConfig = concatStringsSep "\n" (
       filter (s: s != "") [
         (optionalString site.localOnly "import localOnly")

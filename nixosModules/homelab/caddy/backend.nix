@@ -6,7 +6,6 @@
 }:
 let
   inherit (config.homelab) backend domain;
-  site = domain: handler: { "http://${domain}, https://${domain}".extraConfig = handler; };
   # Every other host in the flake that runs the frontend
   frontends = lib.filter (host: host.homelab.frontend.enable) (
     map (host: host.config) (
@@ -33,13 +32,14 @@ in
           abort @notPrivate
         }
       '';
-      virtualHosts =
-        site "*.${domain}" "abort"
-        // site "${domain}" ''
+      virtualHosts = {
+        "*.${domain}".extraConfig = "abort";
+        ${domain}.extraConfig = ''
           root * /srv/caddy/
           encode zstd gzip
           file_server
         '';
+      };
     };
   };
 }
