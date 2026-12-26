@@ -18,10 +18,8 @@ in
     services.caddy = {
       globalConfig = ''
         servers {
-          # Trust frontend caddy
-          trusted_proxies static ${
-            lib.concatMapStringsSep " " (host: host.homelab.frontend.address) frontends
-          }
+          # Trust frontend caddy, which replaces X-Forwarded-For with the visitor's IP
+          trusted_proxies static ${toString (map (host: host.homelab.frontend.address) frontends)}
           # Read X-Forwarded-For right to left, so a client can't pick its own IP by sending the header
           trusted_proxies_strict
         }

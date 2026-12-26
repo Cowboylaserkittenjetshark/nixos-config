@@ -4,16 +4,39 @@ let
 in
 {
   config = lib.mkIf frontend.enable {
-    # Talk HTTPS to the backend, which serves the same certificates to tailnet clients. Caddy
-    # rewrites Host to the upstream address for HTTPS upstreams, so pass the original through
-    services.caddy.virtualHosts."${domain}, *.${domain}".extraConfig = ''
-      reverse_proxy https://${backend.address} {
-        header_up Host {host}
-        transport http {
-          tls_server_name {host}
+    services.caddy = {
+      globalConfig = ''
+        servers {
+          # Trust Cloudflare's X-Forwarded-For, read right to left so clients can't choose their own IP.
+          # The ranges are fetched from Cloudflare by the caddy-cloudflare-ip plugin. A failed fetch leaves
+          # nothing trusted until the next one, so refresh often
+          trusted_proxies cloudflare {
+            interval 1h
+            timeout 15s
+          }
+          trusted_proxies_strict
         }
-      }
-    '';
+      '';
+
+      # Talk HTTPS to the backend, which serves the same certificates to tailnet clients. Caddy
+      # rewrites Host to the upstream address for HTTPS upstreams, so pass the original through.
+      # X-Forwarded-For is replaced with the visitor's IP, so the backend only has to trust the frontend
+      virtualHosts."${domain}, *.${domain}".extraConfig = ''
+        reverse_proxy https://${backend.address} {
+          header_up Host {host}
+          header_up X-Forwarded-For {client_ip}
+          transport http {
+            tls_server_name {host}
+          }
+        }
+      '';
+    };
+
+    # Wait for the network, so caddy's first fetch of Cloudflare's ranges succeeds
+    systemd.services.caddy = {
+      wants = [ "network-online.target" ];
+      after = [ "network-online.target" ];
+    };
 
     # HTTP/3
     networking.firewall.allowedUDPPorts = [ 443 ];
