@@ -32,6 +32,11 @@ in
           }
         }
 
+        # Tailnet and LAN clients never come through Cloudflare, so a forwarded private address is forged.
+        # Refuse it here rather than letting it reach the backend's localOnly sites
+        @forgedPrivate client_ip private_ranges 100.64.0.0/10
+        abort @forgedPrivate
+
         reverse_proxy https://${backend.address} {
           header_up Host {host}
           header_up X-Forwarded-For {client_ip}
