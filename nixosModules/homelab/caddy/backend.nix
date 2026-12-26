@@ -22,11 +22,14 @@ in
           trusted_proxies static ${
             lib.concatMapStringsSep " " (host: host.homelab.frontend.address) frontends
           }
+          # Read X-Forwarded-For right to left, so a client can't pick its own IP by sending the header
+          trusted_proxies_strict
         }
       '';
       extraConfig = ''
-        # Use https://caddyserver.com/docs/caddyfile/matchers#client-ip to block traffic from cloudflared
-        # It's remote_ip is in private_ranges (127.0.0.1), so the remote_ip matcher cannot be used
+        # Public traffic arrives from the frontend, whose tailnet address is in 100.64.0.0/10, so match on
+        # client_ip (the forwarded client address) rather than remote_ip
+        # Allows tailnet (100.64.0.0/10 and fd7a:115c:a1e0::/48, within private_ranges), LAN, and loopback clients
         (localOnly) {
           @notPrivate not client_ip private_ranges 100.64.0.0/10
           abort @notPrivate
