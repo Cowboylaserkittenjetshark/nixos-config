@@ -3,18 +3,56 @@
 let
   hosts = map (host: host.config) (lib.attrValues flake.nixosConfigurations);
 
-  # The tailnet address each blocky instance listens on, matching ../nixosModules/homelab/blocky.nix
+  # Each host's tailnet address in a homelab role, matching ../nixosModules/homelab/default.nix
+  address =
+    role: host:
+    if role == "backend" then host.homelab.backend.vpnAccess.address else host.homelab.frontend.address;
+  withRole = role: lib.filter (host: host.homelab.${role}.enable) hosts;
+  addresses = role: map (address role) (withRole role);
+  # The ones running blocky, matching ../nixosModules/homelab/blocky.nix
   resolvers =
-    role:
-    lib.concatMap (
-      host:
-      let
-        inherit (host.homelab) backend frontend;
-      in
-      lib.optional (host.services.blocky.enable && host.homelab.${role}.enable) (
-        if role == "backend" then backend.vpnAccess.address else frontend.address
-      )
-    ) hosts;
+    role: map (address role) (lib.filter (host: host.services.blocky.enable) (withRole role));
+  allResolvers = resolvers "backend" ++ resolvers "frontend";
+
+  policy = {
+    # Hosts using services.tailscale.autoLogin register with this tag
+    tagOwners."tag:server" = [ "autogroup:admin" ];
+
+    # Anything not granted here is blocked. Your own devices reach everything; tagged servers only
+    # reach what they need, so a compromised server (1C faces the internet) can't reach the rest
+    # A grant with nothing on one side (no frontend, say) would be rejected, so those are dropped
+    grants = lib.filter (grant: grant.src != [ ] && grant.dst != [ ]) [
+      {
+        src = [ "autogroup:member" ];
+        dst = [ "*" ];
+        ip = [ "*" ];
+      }
+      # The frontend proxies to the backend's caddy
+      {
+        src = addresses "frontend";
+        dst = addresses "backend";
+        ip = [ "tcp:443" ];
+      }
+      # Servers use the tailnet resolvers like every other device
+      {
+        src = [ "tag:server" ];
+        dst = allResolvers;
+        ip = [
+          "tcp:53"
+          "udp:53"
+        ];
+      }
+    ];
+
+    # Checked by Tailscale whenever the policy is saved: an apply that breaks these is rejected
+    tests = [
+      {
+        src = "tag:server";
+        accept = map (address: "${address}:53") allResolvers;
+        deny = map (address: "${address}:22") (addresses "backend" ++ addresses "frontend");
+      }
+    ];
+  };
 in
 {
   terraform.required_providers.tailscale.source = "tailscale/tailscale";
@@ -38,11 +76,11 @@ in
   ];
 
   resource = {
-    tailscale_acl.policy.acl = builtins.readFile ./policy.hujson;
+    tailscale_acl.policy.acl = builtins.toJSON policy;
 
     tailscale_dns_configuration.dns = {
       # The backend's blocky first, then the frontend's as a fallback for when the backend is down
-      nameservers = map (address: { inherit address; }) (resolvers "backend" ++ resolvers "frontend");
+      nameservers = map (address: { inherit address; }) allResolvers;
       # Use them for everything, not only tailnet names
       override_local_dns = true;
       search_paths = lib.unique (
