@@ -83,9 +83,6 @@ in
       nameservers = map (address: { inherit address; }) allResolvers;
       # Use them for everything, not only tailnet names
       override_local_dns = true;
-      search_paths = lib.unique (
-        map (host: host.homelab.domain) (lib.filter (host: host.homelab.frontend.enable) hosts)
-      );
       magic_dns = true;
     };
   };

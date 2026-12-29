@@ -93,6 +93,7 @@ in
         wgcfg = cfg.windscribe.wireguard;
         server = (getAttr wgcfg.server servers.windscribe).wireguard;
         endpointDomain = head (splitString ":" server.Endpoint);
+        endpointPort = lib.last (splitString ":" server.Endpoint);
       in
       {
         network = mkIf wgcfg.enable {
@@ -110,7 +111,11 @@ in
             wireguardPeers = [
               {
                 inherit (keyPair) PresharedKeyFile;
-                inherit (server) Endpoint AllowedIPs PublicKey;
+                inherit (server) AllowedIPs PublicKey;
+                # Fully qualified, so a failed lookup at boot isn't retried with the tailnet's search
+                # domains appended: blocky answers anything under the homelab domain with the
+                # backend's address, which gave networkd a bogus endpoint and stopped its retries
+                Endpoint = "${endpointDomain}.:${endpointPort}";
                 PersistentKeepalive = 25;
               }
             ];
@@ -129,6 +134,14 @@ in
               linkConfig.ActivationPolicy = mkIf (!cfg.windscribe.wireguard.autoStart) "down";
 
               routingPolicyRules = [
+                # Let dnscrypt-proxy reach its resolvers outside the tunnel. Otherwise, while wg0 is up
+                # without an endpoint (always, at boot), its queries go into the tunnel and the endpoint
+                # can never be resolved. Its upstream queries are encrypted anyway
+                {
+                  User = "dnscrypt-proxy";
+                  Table = "main";
+                  Priority = 7;
+                }
                 # Let tailscaled's own (already encrypted) packets use the physical network.
                 # Tailscale marks them with 0x80000/0xff0000 and normally exempts them at
                 # priority 5210, which is after the rule below
@@ -165,7 +178,31 @@ in
             };
           };
         };
+
+        # A fixed user, so the routing rule above can match it (a dynamic user doesn't exist until the
+        # service starts, and networkd resolves the name when it sets up wg0)
+        services.dnscrypt-proxy.serviceConfig = {
+          DynamicUser = lib.mkForce false;
+          # Without DynamicUser, systemd would otherwise run it as root
+          User = "dnscrypt-proxy";
+          Group = "dnscrypt-proxy";
+        };
       };
+
+    users = {
+      users.dnscrypt-proxy = {
+        isSystemUser = true;
+        group = "dnscrypt-proxy";
+      };
+      groups.dnscrypt-proxy = { };
+    };
+
+    assertions = [
+      {
+        assertion = config.services.dnscrypt-proxy.enable;
+        message = "vpns.windscribe.wireguard resolves its endpoint through dnscrypt-proxy";
+      }
+    ];
 
     age.secrets = {
       windscribe-wg-kp1-pk = mkWGSecret ../../secrets/vpns/windscribe/wireguard/keypair_1/pk.age;
