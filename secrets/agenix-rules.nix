@@ -33,6 +33,9 @@ in
   "smtp-password.age".publicKeys = homelab;
   "rustical-oidc-env.age".publicKeys = homelab;
 
+  # Healthchecks.io read-write API key for `nix run .#healthchecks`, read on this machine only
+  "healthchecks-api-key.age".publicKeys = [ cblkjs ];
+
   # Healthchecks.io ping key, for nixosModules/services/healthchecks.nix
   "healthchecks-ping-key.age".publicKeys = [
     cblkjs

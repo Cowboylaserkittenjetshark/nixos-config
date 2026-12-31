@@ -23,6 +23,33 @@ let
   # Healthchecks slugs are lowercase
   host = lib.toLower machineName;
 
+  # The check each unit reports to, scheduled like the unit's timer. Read by `nix run .#healthchecks`
+  # (../../healthchecks.nix), which creates or updates them
+  check =
+    unit:
+    let
+      words = lib.splitString " " (
+        lib.head (lib.toList config.systemd.timers.${unit}.timerConfig.OnCalendar)
+      );
+      # A trailing timezone, as in "00:00 America/New_York", goes in its own field
+      hasTimeZone = lib.length words > 1 && lib.hasInfix "/" (lib.last words);
+    in
+    {
+      slug = "${host}-${unit}";
+      name = "${host}-${unit}";
+      desc = "${unit}.service on ${machineName}";
+      tags = "nixos ${host}";
+      schedule = lib.concatStringsSep " " (if hasTimeZone then lib.init words else words);
+      tz =
+        if hasTimeZone then
+          lib.last words
+        else if config.time.timeZone != null then
+          config.time.timeZone
+        else
+          "UTC";
+      inherit (cfg) grace;
+    };
+
   ping =
     result:
     pkgs.writeShellApplication {
@@ -65,36 +92,54 @@ let
   };
 in
 {
-  options.monitoring.healthchecks.enable =
-    lib.mkEnableOption "reporting scheduled jobs to Healthchecks.io"
-    // {
+  options.monitoring.healthchecks = {
+    enable = lib.mkEnableOption "reporting scheduled jobs to Healthchecks.io" // {
       default = true;
     };
 
-  config = lib.mkIf cfg.enable (
-    lib.mkMerge [
-      {
-        warnings = lib.optional (!havePingKey && units != [ ]) (
-          "Healthchecks.io reporting is off until secrets/healthchecks-ping-key.age exists "
-          + "(the project's ping key, from its settings page)"
-        );
-      }
+    grace = lib.mkOption {
+      type = lib.types.ints.between 60 31536000;
+      # Covers the upgrade's random delay plus its build
+      default = 3 * 60 * 60;
+      description = "Seconds after its scheduled time before a job that hasn't reported counts as missing.";
+    };
 
-      (lib.mkIf (havePingKey && units != [ ]) {
-        age.secrets.healthchecks-ping-key = {
-          file = pingKeyFile;
-          mode = "400";
-        };
+    checks = lib.mkOption {
+      type = lib.types.listOf (lib.types.attrsOf lib.types.anything);
+      readOnly = true;
+      internal = true;
+      description = "This host's Healthchecks.io checks, for `nix run .#healthchecks`.";
+    };
+  };
 
-        systemd.services = {
-          "healthchecks-success@" = pingService "success";
-          "healthchecks-fail@" = pingService "fail";
+  config = lib.mkMerge [
+    { monitoring.healthchecks.checks = lib.optionals cfg.enable (map check units); }
+
+    (lib.mkIf cfg.enable (
+      lib.mkMerge [
+        {
+          warnings = lib.optional (!havePingKey && units != [ ]) (
+            "Healthchecks.io reporting is off until secrets/healthchecks-ping-key.age exists "
+            + "(the project's ping key, from its settings page)"
+          );
         }
-        // lib.genAttrs units (unit: {
-          onSuccess = [ "healthchecks-success@${unit}.service" ];
-          onFailure = [ "healthchecks-fail@${unit}.service" ];
-        });
-      })
-    ]
-  );
+
+        (lib.mkIf (havePingKey && units != [ ]) {
+          age.secrets.healthchecks-ping-key = {
+            file = pingKeyFile;
+            mode = "400";
+          };
+
+          systemd.services = {
+            "healthchecks-success@" = pingService "success";
+            "healthchecks-fail@" = pingService "fail";
+          }
+          // lib.genAttrs units (unit: {
+            onSuccess = [ "healthchecks-success@${unit}.service" ];
+            onFailure = [ "healthchecks-fail@${unit}.service" ];
+          });
+        })
+      ]
+    ))
+  ];
 }

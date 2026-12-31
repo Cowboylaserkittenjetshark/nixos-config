@@ -95,6 +95,7 @@
         ./hosts
         ./deploy.nix
         ./tailscale/flake-module.nix
+        ./healthchecks.nix
       ];
       systems = [
         "x86_64-linux"
