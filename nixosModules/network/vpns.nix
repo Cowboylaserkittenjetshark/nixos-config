@@ -134,6 +134,14 @@ in
               linkConfig.ActivationPolicy = mkIf (!cfg.windscribe.wireguard.autoStart) "down";
 
               routingPolicyRules = [
+                # Use the main table's specific routes (the LAN, docker's bridges) before the tunnel,
+                # ignoring only its default route, as wg-quick does. Otherwise table 1000 sends replies
+                # to containers, and everything for the LAN, into the tunnel
+                {
+                  Table = "main";
+                  SuppressPrefixLength = 0;
+                  Priority = 6;
+                }
                 # Let dnscrypt-proxy reach its resolvers outside the tunnel. Otherwise, while wg0 is up
                 # without an endpoint (always, at boot), its queries go into the tunnel and the endpoint
                 # can never be resolved. Its upstream queries are encrypted anyway
