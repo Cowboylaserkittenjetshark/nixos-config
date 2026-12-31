@@ -5,5 +5,6 @@ _: {
     ./printing.nix
     ./syncthing.nix
     ./ssh-agent.nix
+    ./healthchecks.nix
   ];
 }

@@ -33,6 +33,14 @@ in
   "smtp-password.age".publicKeys = homelab;
   "rustical-oidc-env.age".publicKeys = homelab;
 
+  # Healthchecks.io ping key, for nixosModules/services/healthchecks.nix
+  "healthchecks-ping-key.age".publicKeys = [
+    cblkjs
+    tower
+    No1TypeC
+    No2TypeL
+  ];
+
   # Tailscale OAuth client for `nix run .#tailscale` (TAILSCALE_OAUTH_CLIENT_ID and _SECRET lines),
   # read on this machine only
   "tailscale-tofu-env.age".publicKeys = [ cblkjs ];
