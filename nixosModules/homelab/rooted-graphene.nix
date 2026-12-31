@@ -76,6 +76,18 @@ in
       services."rooted-ota" = {
         # Don't start a multi-gigabyte build on every nixos-rebuild switch
         restartIfChanged = false;
+        # A run caught up on waking from sleep starts before the network is back, and network-online
+        # only waits at boot, so wait for DNS to work (up to 10 minutes) before starting
+        preStart = ''
+          for _ in $(seq 60); do
+            if ${lib.getExe' pkgs.getent "getent"} hosts github.com >/dev/null; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "github.com still doesn't resolve after 10 minutes" >&2
+          exit 1
+        '';
         script = ''
           rm -rf ${cfg.assetsDirectory}
           rm -rf /tmp/rooted-graphene
@@ -96,7 +108,14 @@ in
             "DOMAIN_NAME=${cfg.subDomain}.${domain}"
           ];
           EnvironmentFile = cfg.environmentFile;
+          # Retry instead of failing on a one-off error (a DNS timeout has failed a run). The unit only
+          # counts as failed, and Healthchecks only hears of it, once all three attempts have failed
+          Restart = "on-failure";
+          RestartSec = "15min";
         };
+        # Three attempts in all. The window is longer than the attempts and their delays take
+        startLimitBurst = 3;
+        startLimitIntervalSec = 3 * 60 * 60;
       };
     };
 
