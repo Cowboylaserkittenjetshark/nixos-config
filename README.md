@@ -60,5 +60,30 @@ sudo systemd-cryptenroll --unlock-{tpm2, fido2}-device --wipe-slot=<password-slo
 ### Syncthing
 The Syncthing web UI is accesible at 127.0.0.1:8384
 
+### Automatic updates
+Add this to `hosts/<host>/default.nix` on the host that updates the shared lock file.
+
+```nix
+system.autoUpdate = {
+  enable = true;
+  repository = "git@github.com:Cowboylaserkittenjetshark/nixos-config.git";
+  branch = "main";
+  dates = "04:00"; # Local time, systemd calendar syntax
+  updateLock = true;
+};
+```
+
+Only use a branch you trust to run as root. Configure SSH host verification and a
+write-enabled deploy key for root on this host. Keep the private key out of Git
+and the Nix store.
+
+The service runs `just update` in a temporary clone, builds this host, then pushes
+the lock file and switches with `nh` without rebooting. It leaves local checkouts alone.
+On other hosts, omit `updateLock` and use the read-only HTTPS clone URL to follow
+the committed lock file. Schedule them after the first host.
+
+After rebuilding, run `sudo systemctl start nixos-auto-update.service` to update
+immediately and `journalctl -u nixos-auto-update.service` to inspect the result.
+
 ## Credits/Resources
 Those hosted on github can be found in my [nix stars list](https://github.com/stars/Cowboylaserkittenjetshark/lists/nix).
