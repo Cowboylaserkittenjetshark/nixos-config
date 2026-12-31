@@ -1,0 +1,57 @@
+# Updates flake.lock and opens a pull request with it. Hosts with system.autoUpgrade pick it up from
+# main once the pull request is merged (see nixosModules/nix/auto-upgrade.nix)
+name: Update flake lock
+
+on:
+  schedule:
+    - cron: "0 17 * * *" # Daily at noon Eastern (17:00 UTC, so 13:00 during daylight saving time)
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: update-flake-lock
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+
+      - name: Update the lock file
+        run: |
+          {
+            echo '```'
+            nix flake update 2>&1 | sed 's/^• //'
+            echo '```'
+          } > "$RUNNER_TEMP/body.md"
+          cat "$RUNNER_TEMP/body.md"
+
+      # Catches removed or renamed options and other evaluation errors. Builds happen on the hosts,
+      # where a failed build leaves the running system alone
+      - name: Evaluate every host
+        run: |
+          for host in $(nix eval --json .#nixosConfigurations --apply builtins.attrNames | jq -r '.[]'); do
+            echo "::group::$host"
+            nix eval --raw ".#nixosConfigurations.$host.config.system.build.toplevel.drvPath"
+            echo
+            echo "::endgroup::"
+          done
+
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          branch: update-flake-lock
+          delete-branch: true
+          add-paths: flake.lock
+          commit-message: "chore: update lock file"
+          title: "chore: update lock file"
+          body-path: ${{ runner.temp }}/body.md
+          # Committed through the GitHub API, so GitHub signs it
+          sign-commits: true
