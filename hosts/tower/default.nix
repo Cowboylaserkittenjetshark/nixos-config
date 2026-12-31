@@ -91,6 +91,9 @@ in
 
   boot.initrd.luks.devices."data".device = "/dev/disk/by-uuid/350a7bf9-b1e4-486d-a627-7c5ecc30b6a4";
 
+  # Nightly upgrades from main, see nixosModules/nix/auto-upgrade.nix
+  system.autoUpgrade.enable = true;
+
   # This value determines the NixOS release from which the default
   # settings for stateful data, like file locations and database versions
   # on your system were taken. It's perfectly fine and recommended to leave
