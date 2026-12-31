@@ -62,8 +62,8 @@ The Syncthing web UI is accesible at 127.0.0.1:8384
 
 ### Automatic updates
 A GitHub Actions workflow (`.github/workflows/update-flake-lock.yml`) runs `nix flake update` every
-day at noon Eastern, checks that every host still evaluates, and opens a pull request with the new lock
-file. Merging it is what releases the update.
+day at noon Eastern, checks that every host still evaluates, and commits the new lock file straight to
+`main`. Hosts upgrade to it that night.
 
 Hosts opt in to NixOS's built-in `system.autoUpgrade` (defaults in `nixosModules/nix/auto-upgrade.nix`):
 

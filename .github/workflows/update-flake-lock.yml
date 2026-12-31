@@ -1,5 +1,5 @@
-# Updates flake.lock and opens a pull request with it. Hosts with system.autoUpgrade pick it up from
-# main once the pull request is merged (see nixosModules/nix/auto-upgrade.nix)
+# Updates flake.lock and commits it straight to main. Hosts with system.autoUpgrade pick it up that
+# night (see nixosModules/nix/auto-upgrade.nix)
 name: Update flake lock
 
 on:
@@ -17,22 +17,16 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           persist-credentials: false
 
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
 
       - name: Update the lock file
-        run: |
-          {
-            echo '```'
-            nix flake update 2>&1 | sed 's/^• //'
-            echo '```'
-          } > "$RUNNER_TEMP/body.md"
-          cat "$RUNNER_TEMP/body.md"
+        run: nix flake update 2>&1 | sed 's/^• //' | tee "$RUNNER_TEMP/body.txt"
 
       # Catches removed or renamed options and other evaluation errors. Builds happen on the hosts,
       # where a failed build leaves the running system alone
@@ -45,13 +39,27 @@ jobs:
             echo "::endgroup::"
           done
 
-      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
-        with:
-          branch: update-flake-lock
-          delete-branch: true
-          add-paths: flake.lock
-          commit-message: "chore: update lock file"
-          title: "chore: update lock file"
-          body-path: ${{ runner.temp }}/body.md
-          # Committed through the GitHub API, so GitHub signs it
-          sign-commits: true
+      # Committed through the GitHub API rather than pushed, so GitHub signs it. expectedHeadOid makes
+      # it fail instead of overwriting anything pushed to main since the checkout
+      - name: Commit the lock file to main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- flake.lock; then
+            echo "flake.lock is unchanged"
+            exit 0
+          fi
+          jq -n \
+            --arg repo "$GITHUB_REPOSITORY" \
+            --arg head "$(git rev-parse HEAD)" \
+            --arg contents "$(base64 -w0 flake.lock)" \
+            --rawfile body "$RUNNER_TEMP/body.txt" \
+            '{
+              query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { url } } }",
+              variables: { input: {
+                branch: { repositoryNameWithOwner: $repo, branchName: "main" },
+                expectedHeadOid: $head,
+                message: { headline: "chore: update lock file", body: $body },
+                fileChanges: { additions: [{ path: "flake.lock", contents: $contents }] }
+              } }
+            }' | gh api graphql --input - --jq '.data.createCommitOnBranch.commit.url'
