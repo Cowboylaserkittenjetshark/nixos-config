@@ -18,6 +18,13 @@ in
     services.restic.backups.homelab = {
       initialize = true;
 
+      # After the nightly upgrade's reboot window (see ../nix/auto-upgrade.nix) instead of the
+      # default midnight, so a reboot can't cut a backup off
+      timerConfig = {
+        OnCalendar = "03:00 America/New_York";
+        Persistent = true;
+      };
+
       environmentFile = config.age.secrets.restic-env.path;
       repositoryFile = config.age.secrets.restic-repo.path;
       passwordFile = config.age.secrets.restic-password.path;
