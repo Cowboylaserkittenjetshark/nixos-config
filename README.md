@@ -61,29 +61,22 @@ sudo systemd-cryptenroll --unlock-{tpm2, fido2}-device --wipe-slot=<password-slo
 The Syncthing web UI is accesible at 127.0.0.1:8384
 
 ### Automatic updates
-Add this to `hosts/<host>/default.nix` on the host that updates the shared lock file.
+A GitHub Actions workflow (`.github/workflows/update-flake-lock.yml`) runs `nix flake update` every
+day at noon Eastern, checks that every host still evaluates, and opens a pull request with the new lock
+file. Merging it is what releases the update.
+
+Hosts opt in to NixOS's built-in `system.autoUpgrade` (defaults in `nixosModules/nix/auto-upgrade.nix`):
 
 ```nix
-system.autoUpdate = {
-  enable = true;
-  repository = "git@github.com:Cowboylaserkittenjetshark/nixos-config.git";
-  branch = "main";
-  dates = "04:00"; # Local time, systemd calendar syntax
-  updateLock = true;
-};
+system.autoUpgrade.enable = true;
 ```
 
-Only use a branch you trust to run as root. Configure SSH host verification and a
-write-enabled deploy key for root on this host. Keep the private key out of Git
-and the Nix store.
-
-The service runs `just update` in a temporary clone, builds this host, then pushes
-the lock file and switches with `nh` without rebooting. It leaves local checkouts alone.
-On other hosts, omit `updateLock` and use the read-only HTTPS clone URL to follow
-the committed lock file. Schedule them after the first host.
-
-After rebuilding, run `sudo systemctl start nixos-auto-update.service` to update
-immediately and `journalctl -u nixos-auto-update.service` to inspect the result.
+Every night at midnight Eastern (plus up to 45 minutes) they build their configuration from `main` on
+GitHub. A build that fails leaves the running system alone. When the kernel, its modules or the initrd
+changed they reboot into it, but only before 02:00; otherwise they switch without rebooting. Scheduled
+jobs are kept out of that window (restic at 03:00, the OTA build at 05:00), and an upgrade waits for any
+of them that is still running. Run `sudo systemctl start nixos-upgrade.service` to update immediately,
+and `journalctl -u nixos-upgrade.service` to see the result.
 
 ## Credits/Resources
 Those hosted on github can be found in my [nix stars list](https://github.com/stars/Cowboylaserkittenjetshark/lists/nix).

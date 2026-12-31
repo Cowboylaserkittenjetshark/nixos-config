@@ -4,7 +4,7 @@
     ./substituters.nix
     ./agenix.nix
     ./nh.nix
-    ./auto-update.nix
+    ./auto-upgrade.nix
   ];
 
   nixpkgs.config.allowUnfree = true;
