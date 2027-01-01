@@ -14,11 +14,7 @@ let
   pingKeyFile = ../../secrets/healthchecks-ping-key.age;
   havePingKey = builtins.pathExists pingKeyFile;
 
-  # Units to report, named without .service. Each gets the check <host>-<unit>
-  units =
-    lib.optional config.system.autoUpgrade.enable "nixos-upgrade"
-    ++ lib.optional config.homelab.rooted-graphene.enable "rooted-ota"
-    ++ map (name: "restic-backups-${name}") (lib.attrNames config.services.restic.backups);
+  units = lib.attrNames cfg.units;
 
   # Healthchecks slugs are lowercase
   host = lib.toLower machineName;
@@ -47,7 +43,7 @@ let
           config.time.timeZone
         else
           "UTC";
-      inherit (cfg) grace;
+      inherit (cfg.units.${unit}) grace;
     };
 
   ping =
@@ -104,6 +100,24 @@ in
       description = "Seconds after its scheduled time before a job that hasn't reported counts as missing.";
     };
 
+    units = lib.mkOption {
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options.grace = lib.mkOption {
+            type = lib.types.ints.between 60 31536000;
+            default = cfg.grace;
+            defaultText = lib.literalExpression "config.monitoring.healthchecks.grace";
+            description = "Seconds after its scheduled time before a run that hasn't reported counts as missing.";
+          };
+        }
+      );
+      internal = true;
+      description = ''
+        Units to report, named without `.service`, each with a timer. Each gets the check <host>-<unit>,
+        scheduled like its timer.
+      '';
+    };
+
     checks = lib.mkOption {
       type = lib.types.listOf (lib.types.attrsOf lib.types.anything);
       readOnly = true;
@@ -113,6 +127,13 @@ in
   };
 
   config = lib.mkMerge [
+    {
+      monitoring.healthchecks.units = lib.genAttrs (
+        lib.optional config.system.autoUpgrade.enable "nixos-upgrade"
+        ++ lib.optional config.homelab.rooted-graphene.enable "rooted-ota"
+        ++ map (name: "restic-backups-${name}") (lib.attrNames config.services.restic.backups)
+      ) (_: { });
+    }
     { monitoring.healthchecks.checks = lib.optionals cfg.enable (map check units); }
 
     (lib.mkIf cfg.enable (
