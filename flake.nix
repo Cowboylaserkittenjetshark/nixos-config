@@ -133,6 +133,7 @@
                 src = inputs.custota;
                 version = "5.22";
               };
+              caddy = callPackage ./pkgs/caddy.nix { };
               rooted-graphene = callPackage ./pkgs/rooted-graphene { src = inputs.rooted-graphene; };
             };
           formatter = pkgs.nixfmt-tree;

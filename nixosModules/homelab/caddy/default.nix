@@ -7,13 +7,6 @@
 let
   inherit (config.homelab) frontend backend;
   inherit (lib) mkIf;
-  plugins = {
-    plugins = [
-      "github.com/caddy-dns/cloudflare@v0.2.4"
-      "github.com/WeidiDeng/caddy-cloudflare-ip@v0.0.0-20231130002422-f53b62aa13cb"
-    ];
-    hash = "sha256-JCNopKXEyEw4Fqn9sV5QHQvvAr67nFEw/8p95M5RLgQ=";
-  };
 in
 {
   imports = [
@@ -24,7 +17,7 @@ in
   config = mkIf (backend.enable || frontend.enable) {
     services.caddy = {
       enable = true;
-      package = pkgs.caddy.withPlugins plugins;
+      package = pkgs.callPackage ../../../pkgs/caddy.nix { };
       globalConfig = ''
         # Contains `acme_dns cloudflare <token>`
         import ${config.age.secrets.caddy-cloudflare-dns.path}
