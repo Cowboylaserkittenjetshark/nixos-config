@@ -24,6 +24,7 @@ in
     ./rooted-graphene.nix
     ./pocket-id.nix
     ./rustical.nix
+    ./site-probes.nix
   ];
 
   options.homelab = {

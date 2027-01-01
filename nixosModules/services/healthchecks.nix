@@ -1,6 +1,6 @@
-# Reports the nightly upgrade, the OTA build and the restic backups to Healthchecks.io: a success or
-# failure ping after every run (failures carry the end of the run's log), and Healthchecks alerts when
-# a run fails or none arrives in time, e.g. a host that didn't come back after a reboot
+# Reports the nightly upgrade, the OTA build, the restic backups and the site probes (../homelab/site-probes.nix)
+# to Healthchecks.io: a success or failure ping after every run (failures carry the end of the run's log),
+# and Healthchecks alerts when a run fails or none arrives in time, e.g. a host that didn't come back after a reboot
 {
   config,
   lib,
