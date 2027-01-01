@@ -1,5 +1,5 @@
-# Updates flake.lock and commits it straight to main. Hosts with system.autoUpgrade pick it up that
-# night (see nixosModules/nix/auto-upgrade.nix)
+# Updates flake.lock, fixes hashes the update made stale, and commits both straight to main. Hosts
+# with system.autoUpgrade pick it up that night (see nixosModules/nix/auto-upgrade.nix)
 name: Update flake lock
 
 on:
@@ -39,27 +39,50 @@ jobs:
             echo "::endgroup::"
           done
 
+      # Evaluating doesn't fetch anything, so a pinned hash that the update made stale (e.g. Caddy's
+      # plugins after a nixpkgs update) would only fail on the hosts. Fetch those sources here, and
+      # replace any stale hash in the commit
+      - name: Fix stale hashes
+        run: .github/fix-hashes.sh | tee "$RUNNER_TEMP/hashes.txt"
+
       # Committed through the GitHub API rather than pushed, so GitHub signs it. expectedHeadOid makes
       # it fail instead of overwriting anything pushed to main since the checkout
-      - name: Commit the lock file to main
+      - name: Commit the changes to main
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- flake.lock; then
-            echo "flake.lock is unchanged"
+          mapfile -t files < <(git diff --name-only)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "Nothing changed"
             exit 0
           fi
+
+          if git diff --quiet -- flake.lock; then
+            headline="fix: update stale hashes"
+          else
+            headline="chore: update lock file"
+          fi
+          body=$(cat "$RUNNER_TEMP/body.txt")
+          if [ -s "$RUNNER_TEMP/hashes.txt" ]; then
+            body+=$'\n\nReplaced stale hashes:\n'$(cat "$RUNNER_TEMP/hashes.txt")
+          fi
+
+          for file in "${files[@]}"; do
+            jq -n --arg path "$file" --arg contents "$(base64 -w0 "$file")" '{ path: $path, contents: $contents }'
+          done | jq -s '.' > "$RUNNER_TEMP/additions.json"
+
           jq -n \
             --arg repo "$GITHUB_REPOSITORY" \
             --arg head "$(git rev-parse HEAD)" \
-            --arg contents "$(base64 -w0 flake.lock)" \
-            --rawfile body "$RUNNER_TEMP/body.txt" \
+            --arg headline "$headline" \
+            --arg body "$body" \
+            --slurpfile additions "$RUNNER_TEMP/additions.json" \
             '{
               query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { url } } }",
               variables: { input: {
                 branch: { repositoryNameWithOwner: $repo, branchName: "main" },
                 expectedHeadOid: $head,
-                message: { headline: "chore: update lock file", body: $body },
-                fileChanges: { additions: [{ path: "flake.lock", contents: $contents }] }
+                message: { headline: $headline, body: $body },
+                fileChanges: { additions: $additions[0] }
               } }
             }' | gh api graphql --input - --jq '.data.createCommitOnBranch.commit.url'
