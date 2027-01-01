@@ -122,6 +122,23 @@
         "type": "github"
       }
     },
+    "custota": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1777938890,
+        "narHash": "sha256-mYwAeb2mSn3hhysy7hP/aleIk46AWsjnG1Cwt8AhwSk=",
+        "owner": "chenxiaolong",
+        "repo": "Custota",
+        "rev": "dc61ba68d6ba5b580a1a2f8c62756c94ff5d9ee7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "chenxiaolong",
+        "ref": "v5.22",
+        "repo": "Custota",
+        "type": "github"
+      }
+    },
     "deploy-rs": {
       "inputs": {
         "flake-compat": "flake-compat",
@@ -885,6 +902,7 @@
     "root": {
       "inputs": {
         "agenix": "agenix",
+        "custota": "custota",
         "deploy-rs": "deploy-rs",
         "disko": "disko",
         "eww": "eww",
@@ -900,10 +918,27 @@
         "noctalia": "noctalia",
         "noctalia-greeter": "noctalia-greeter",
         "nur": "nur",
+        "rooted-graphene": "rooted-graphene",
         "rust-overlay": "rust-overlay_2",
         "ski": "ski",
         "stylix": "stylix",
         "terranix": "terranix"
+      }
+    },
+    "rooted-graphene": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797985114,
+        "narHash": "sha256-uWnGv/yTr6JAk2FDAq7j61Xpv4T6tsj/6KjY7wQM/tE=",
+        "owner": "schnatterer",
+        "repo": "rooted-graphene",
+        "rev": "3a4cf40cb5681b6061b9f7d73317df8c188ddb40",
+        "type": "github"
+      },
+      "original": {
+        "owner": "schnatterer",
+        "repo": "rooted-graphene",
+        "type": "github"
       }
     },
     "rust-flake": {

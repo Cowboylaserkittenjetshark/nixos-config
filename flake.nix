@@ -86,6 +86,17 @@
       url = "github:terranix/terranix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Sources for pkgs/. Updated with the lock file, so they need no hashes
+    rooted-graphene = {
+      url = "github:schnatterer/rooted-graphene";
+      flake = false;
+    };
+    # Keep the tag in step with custota's version under perSystem.packages
+    custota = {
+      url = "github:chenxiaolong/Custota/v5.22";
+      flake = false;
+    };
   };
 
   outputs =
@@ -118,8 +129,11 @@
               inherit (pkgs) callPackage;
             in
             {
-              custota = callPackage ./pkgs/custota.nix { };
-              rooted-graphene = callPackage ./pkgs/rooted-graphene { };
+              custota = callPackage ./pkgs/custota.nix {
+                src = inputs.custota;
+                version = "5.22";
+              };
+              rooted-graphene = callPackage ./pkgs/rooted-graphene { src = inputs.rooted-graphene; };
             };
           formatter = pkgs.nixfmt-tree;
         };

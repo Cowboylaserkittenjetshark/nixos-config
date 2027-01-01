@@ -1,25 +1,35 @@
 {
   lib,
-  fetchgit,
+  src,
+  # Must match the tag of the custota flake input
+  version,
   rustPlatform,
   git,
   breakpointHook,
 }:
-let
-  version = "5.22";
-in
-rustPlatform.buildRustPackage (finalAttrs: {
+rustPlatform.buildRustPackage {
   name = "custota-tool";
-  src = fetchgit {
-    url = "https://github.com/chenxiaolong/Custota.git";
-    rev = "refs/tags/v${version}";
-    hash = "sha256-dYIq3Jl9o0SQErmWDr2Fg/kv66TIvpaNJ0uGl9HXwiQ=";
-    leaveDotGit = true;
-  };
+  inherit src version;
+
+  # custota-tool's build script reads its version from `git describe`, and a flake input has no .git, so
+  # recreate one with the release tag
+  postUnpack = ''
+    (
+      cd "$sourceRoot"
+      git init --quiet
+      git add --all
+      git -c user.name=nix -c user.email=nix@localhost commit --quiet --message "v${version}"
+      git -c user.name=nix -c user.email=nix@localhost tag --annotate --message "v${version}" "v${version}"
+    )
+  '';
 
   buildAndTestSubdir = "custota-tool";
 
-  cargoHash = "sha256-Fe6qGGB8JpFfVQdv4pgrSlUv6HeXAM4S9hf86thLMso=";
+  cargoLock = {
+    lockFile = "${src}/Cargo.lock";
+    # Fetches git dependencies (avbroot) by the commit Cargo.lock pins, so they need no hashes either
+    allowBuiltinFetchGit = true;
+  };
 
   nativeBuildInputs = [
     git
@@ -32,4 +42,4 @@ rustPlatform.buildRustPackage (finalAttrs: {
     license = lib.licenses.gpl3Only;
     maintainers = [ ];
   };
-})
+}

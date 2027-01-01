@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  inputs,
   ...
 }:
 let
@@ -14,7 +15,9 @@ let
     ;
   inherit (types) str;
   cfg = config.homelab.rooted-graphene;
-  rooted-ota = lib.getExe (pkgs.callPackage ../../pkgs/rooted-graphene { });
+  rooted-ota = lib.getExe (
+    pkgs.callPackage ../../pkgs/rooted-graphene { src = inputs.rooted-graphene; }
+  );
 in
 {
   options.homelab.rooted-graphene = {
