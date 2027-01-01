@@ -26,7 +26,11 @@ jobs:
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
 
       - name: Update the lock file
-        run: nix flake update 2>&1 | sed 's/^• //' | tee "$RUNNER_TEMP/body.txt"
+        # The commit message gets only the list of updated inputs, not nix's progress messages
+        run: |
+          nix flake update 2>&1 | tee "$RUNNER_TEMP/update.log"
+          sed -n '/^warning: updating lock file/,$ { /^warning: updating lock file/d; s/^• //; p }' \
+            "$RUNNER_TEMP/update.log" > "$RUNNER_TEMP/body.txt"
 
       # Catches removed or renamed options and other evaluation errors. Builds happen on the hosts,
       # where a failed build leaves the running system alone
