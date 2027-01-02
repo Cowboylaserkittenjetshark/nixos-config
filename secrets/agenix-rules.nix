@@ -44,6 +44,12 @@ in
     No2TypeL
   ];
 
+  # Signing key for the Nix cache tower serves, for nixosModules/nix/cache.nix
+  "harmonia-signing-key.age".publicKeys = [
+    cblkjs
+    tower
+  ];
+
   # Tailscale OAuth client for `nix run .#tailscale` (TAILSCALE_OAUTH_CLIENT_ID and _SECRET lines),
   # read on this machine only
   "tailscale-tofu-env.age".publicKeys = [ cblkjs ];

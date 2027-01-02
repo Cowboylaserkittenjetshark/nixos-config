@@ -32,6 +32,13 @@ in
   # Set your time zone.
   time.timeZone = "America/New_York";
 
+  # Serves tower's /nix/store to 2L, see nixosModules/nix/cache.nix
+  nixCache.server = {
+    enable = true;
+    vpnAccess = { inherit (vpnAccess) interface address; };
+    publicKey = "tower-1:5E+EgmdwI98aSs44QTA0/HhCem/45M2kDid1kOvfg6o=";
+  };
+
   homelab.backend = {
     # Temporarily running on No2TypeL while tower is down
     enable = false;

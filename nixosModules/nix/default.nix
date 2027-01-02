@@ -5,6 +5,7 @@
     ./agenix.nix
     ./nh.nix
     ./auto-upgrade.nix
+    ./cache.nix
   ];
 
   nixpkgs.config.allowUnfree = true;
